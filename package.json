@@ -1,0 +1,10 @@
+{
+  "name": "band-rehearsal",
+  "private": true,
+  "description": "Find the next rehearsal time that works for the whole band.",
+  "type": "module",
+  "scripts": {
+    "dev": "node dev-server.js",
+    "test": "node --test"
+  }
+}
