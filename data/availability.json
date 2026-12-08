@@ -1,38 +1,9 @@
 {
   "members": {
-    "Kirk": {
-      "updated": "2026-12-08T03:55:12Z",
-      "answeredFrom": "2026-12-07",
-      "answeredTo": "2026-12-20",
-      "free": {}
-    },
-    "Matt": {
-      "updated": "2026-12-08T03:54:10Z",
-      "answeredFrom": "2026-12-07",
-      "answeredTo": "2026-12-20",
-      "free": {}
-    },
-    "Tony": {
-      "updated": "2026-12-08T03:52:44Z",
-      "answeredFrom": "2026-12-07",
-      "answeredTo": "2026-12-20",
-      "free": {
-        "2026-12-11": "18:00-22:00"
-      }
-    },
-    "Zach": {
-      "updated": "2026-12-08T03:53:31Z",
-      "answeredFrom": "2026-12-07",
-      "answeredTo": "2026-12-20",
-      "free": {
-        "2026-12-11": "18:00-22:00"
-      }
-    },
-    "Zack": {
-      "updated": "2026-12-08T03:54:30Z",
-      "answeredFrom": "2026-12-07",
-      "answeredTo": "2026-12-20",
-      "free": {}
-    }
+    "Kirk": null,
+    "Matt": null,
+    "Tony": null,
+    "Zach": null,
+    "Zack": null
   }
 }
