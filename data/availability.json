@@ -1,6 +1,13 @@
 {
   "members": {
-    "Kirk": null,
+    "Kirk": {
+      "updated": "2026-12-08T03:52:25Z",
+      "answeredFrom": "2026-12-07",
+      "answeredTo": "2026-12-20",
+      "free": {
+        "2026-12-11": "20:00-22:00"
+      }
+    },
     "Matt": null,
     "Tony": null,
     "Zach": null,
