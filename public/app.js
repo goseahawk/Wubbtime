@@ -3,13 +3,14 @@
 import band from './band.config.js';
 import {
   addDays,
+  clockIn,
   dateFromISO,
   datesFrom,
   daysBetween,
   findRehearsal,
   formatSpan,
   formatTime,
-  isoDate,
+  instantIn,
   parseRange,
   rangeText,
 } from './schedule.js';
@@ -37,6 +38,20 @@ const listFormat = new Intl.ListFormat('en', { style: 'long', type: 'conjunction
 const time = (minutes) => formatTime(minutes, hour12);
 const span = (start, end) => formatSpan(start, end, hour12);
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The band's time zone by name: "ET" (shortGeneric) or "Eastern Time" (longGeneric). */
+function zoneName(style) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: band.timeZone, timeZoneName: style }).formatToParts(new Date());
+    return parts.find((part) => part.type === 'timeZoneName')?.value || '';
+  } catch {
+    return ''; // an older browser without these names
+  }
+}
+const ZONE = zoneName('shortGeneric');
+const ZONE_NAME = zoneName('longGeneric');
+/** Today's date on the band's clock. */
+const bandToday = () => clockIn(band.timeZone).date;
 
 const app = document.getElementById('app');
 const state = { data: null, error: null, form: null, message: null };
@@ -248,7 +263,7 @@ function nextRehearsal(result) {
         { class: 'card next tentative' },
         h('p', { class: 'card-label' }, 'Next rehearsal', h('span', { class: 'pill' }, 'Not final')),
         h('p', { class: 'card-date' }, bigDate(best.date)),
-        h('p', { class: 'card-time' }, span(best.start, best.end), h('span', { class: 'when' }, ` · ${relativeDay(best.date, result.today)}`)),
+        cardTime(best, result.today),
         h('p', { class: 'card-text good' }, icon('check'), `Works for ${names(soFar.names)}`),
         h('p', { class: 'card-text todo' }, icon('clock'), `Waiting on ${names(result.waitingOn)}`),
         alsoWorks(soFar.matches.slice(1, 4), 'Also works so far'),
@@ -274,7 +289,7 @@ function nextRehearsal(result) {
       { class: 'card next scheduled' },
       label,
       h('p', { class: 'card-date' }, bigDate(next.date)),
-      h('p', { class: 'card-time' }, span(next.start, next.end), h('span', { class: 'when' }, ` · ${relativeDay(next.date, result.today)}`)),
+      cardTime(next, result.today),
       h('p', { class: 'card-text' }, icon('check'), "Everyone's free then"),
       h('button', { class: 'button on-color', type: 'button', onclick: () => addToCalendar(next) }, icon('calendar'), 'Add to calendar'),
       alsoWorks(result.matches.slice(1, 4), 'Also works'),
@@ -316,6 +331,16 @@ function nextRehearsal(result) {
           ),
         ),
       ),
+  );
+}
+
+/** "7 PM – 10 PM ET · tomorrow" ("tomorrow" moves to its own line on a narrow screen). */
+function cardTime({ date, start, end }, today) {
+  return h(
+    'p',
+    { class: 'card-time' },
+    h('span', {}, span(start, end), ZONE && h('span', { class: 'when' }, ` ${ZONE}`)),
+    h('span', { class: 'when' }, relativeDay(date, today)),
   );
 }
 
@@ -384,7 +409,7 @@ function openForm(name) {
     renderFormPlaceholder(name);
     return;
   }
-  const dates = datesFrom(isoDate(new Date()), band.daysAhead);
+  const dates = datesFrom(bandToday(), band.daysAhead);
   const saved = state.data.members[name];
   const days = {};
   for (const date of dates) {
@@ -452,6 +477,7 @@ function renderForm() {
         'p',
         { class: 'lead' },
         `Tap every day you could rehearse in the next ${period()}, then set your times. Days you don't tap count as busy.`,
+        ZONE_NAME && ` All times are ${ZONE_NAME}.`,
       ),
       weeks(dates).map(([title, days]) =>
         h('section', { class: 'week' }, h('h2', {}, title), h('ul', { class: 'days' }, days.map(dayRow))),
@@ -577,7 +603,7 @@ function relativeDay(date, today) {
 
 function updatedLabel(timestamp, today) {
   if (!timestamp) return 'saved';
-  const day = isoDate(new Date(timestamp));
+  const day = clockIn(band.timeZone, new Date(timestamp)).date;
   const ago = daysBetween(day, today);
   if (ago <= 0) return 'updated today';
   if (ago === 1) return 'updated yesterday';
@@ -609,15 +635,14 @@ function icsText(text) {
   return text.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
 }
 
-/** Downloads a calendar event (.ics) for the rehearsal, in the phone's own time zone. */
+/**
+ * Downloads a calendar event (.ics) for the rehearsal. Its times are written in UTC, so it shows at the
+ * right time (7 PM Eastern is 4 PM on a phone set to Pacific time).
+ */
 function addToCalendar({ date, start, end }) {
-  const pad = (n) => String(n).padStart(2, '0');
-  const stamp = (day, minutes) => {
-    const onDay = minutes >= 24 * 60 ? addDays(day, 1) : day; // ending at midnight means 00:00 the next day
-    const m = minutes % (24 * 60);
-    return `${onDay.replaceAll('-', '')}T${pad(Math.floor(m / 60))}${pad(m % 60)}00`;
-  };
-  const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const utc = (instant) => instant.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''); // 20261211T000000Z
+  const stamp = (minutes) => utc(instantIn(band.timeZone, date, minutes));
+  const now = utc(new Date());
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -625,8 +650,8 @@ function addToCalendar({ date, start, end }) {
     'BEGIN:VEVENT',
     `UID:${date}-${start}@band-rehearsal`,
     `DTSTAMP:${now}`,
-    `DTSTART:${stamp(date, start)}`,
-    `DTEND:${stamp(date, end)}`,
+    `DTSTART:${stamp(start)}`,
+    `DTEND:${stamp(end)}`,
     `SUMMARY:${icsText(/rehearsal/i.test(band.title) ? band.title : `${band.title} rehearsal`)}`,
     'END:VEVENT',
     'END:VCALENDAR',

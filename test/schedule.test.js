@@ -2,17 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   addDays,
+  clockIn,
   datesFrom,
   daysBetween,
   findRehearsal,
   formatSpan,
   formatTime,
+  instantIn,
   parseRange,
   rangeText,
 } from '../public/schedule.js';
 
-const band = { members: ['Kirk', 'Matt', 'Tony', 'Zach', 'Zack'], daysAhead: 14, minHours: 2 };
-const NOW = new Date(2026, 11, 7, 15, 0); // Mon Dec 7 2026, 3 PM local
+const ET = 'America/New_York';
+const band = { members: ['Kirk', 'Matt', 'Tony', 'Zach', 'Zack'], daysAhead: 14, minHours: 2, timeZone: ET };
+const NOW = new Date('2026-12-07T15:00:00-05:00'); // Mon Dec 7 2026, 3 PM Eastern
 const TODAY = '2026-12-07';
 
 /** Everyone answered Dec 7–20; `free` maps each name to their free times. */
@@ -46,6 +49,31 @@ test('time helpers', () => {
   assert.equal(formatTime(1440), 'midnight');
   assert.equal(formatTime(1080, false), '18:00');
   assert.equal(formatSpan(1080, 1320), '6 PM – 10 PM');
+});
+
+test('the band clock reads Eastern Time, whatever time zone the computer is in', () => {
+  // 11:18 PM Monday in New York is already Tuesday in UTC.
+  assert.deepEqual(clockIn(ET, new Date('2026-12-08T04:18:00Z')), { date: '2026-12-07', minutes: 23 * 60 + 18 });
+  assert.deepEqual(clockIn(ET, new Date('2026-12-08T05:00:00Z')), { date: '2026-12-08', minutes: 0 });
+  assert.deepEqual(clockIn(ET, new Date('2026-07-01T03:30:00Z')), { date: '2026-06-30', minutes: 23 * 60 + 30 }); // summer
+});
+
+test('band times become the right moments, across daylight-saving changes', () => {
+  const at = (date, minutes) => instantIn(ET, date, minutes).toISOString();
+  assert.equal(at('2026-12-10', 19 * 60), '2026-12-11T00:00:00.000Z'); // 7 PM, 5 hours behind UTC in winter
+  assert.equal(at('2026-07-10', 19 * 60), '2026-07-10T23:00:00.000Z'); // 4 hours in summer
+  assert.equal(at('2026-12-10', 24 * 60), '2026-12-11T05:00:00.000Z'); // ending at midnight
+  assert.equal(at('2026-03-08', 19 * 60), '2026-03-08T23:00:00.000Z'); // the day clocks spring forward
+  assert.equal(at('2026-11-01', 19 * 60), '2026-11-02T00:00:00.000Z'); // the day clocks fall back
+});
+
+test("uses the band's clock, not the phone's", () => {
+  const late = new Date('2026-12-08T04:00:00Z'); // 11 PM Monday in New York, Tuesday 1 PM in Tokyo
+  const data = answers(all({ '2026-12-08': '18:00-22:00' }));
+  const r = findRehearsal(data, band, late);
+  assert.equal(r.today, '2026-12-07');
+  assert.deepEqual(r.next, { date: '2026-12-08', start: 18 * 60, end: 22 * 60 });
+  assert.equal(findRehearsal(data, { ...band, timeZone: 'Asia/Tokyo' }, late).today, '2026-12-08');
 });
 
 test('waits for anyone who has not answered', () => {
@@ -142,7 +170,7 @@ test('exactly minHours together is enough', () => {
 test('a time today only counts if it has not started yet', () => {
   const data = answers(all({ [TODAY]: '14:00-18:00', '2026-12-08': '18:00-21:00' }));
   assert.equal(findRehearsal(data, band, NOW).next.date, '2026-12-08'); // 3 PM: today's 2 PM start has passed
-  const morning = new Date(2026, 11, 7, 9, 0);
+  const morning = new Date('2026-12-07T09:00:00-05:00');
   assert.equal(findRehearsal(data, band, morning).next.date, TODAY);
 });
 

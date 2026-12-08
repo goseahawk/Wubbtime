@@ -11,6 +11,8 @@ Until then, the top shows the best date so far, marked **Not final**: the first 
 has answered, and who it's still waiting on. If nothing lines up once everyone has answered, it shows the closest
 options instead (for example "Everyone but Zach"), so you can sort it out.
 
+All dates and times are Eastern Time, even on a phone set to another time zone.
+
 Everyone's answers are saved in [`data/availability.json`](data/availability.json) in this repo. Every save is a
 commit ("Kirk updated their times (free 3 of 14 days)"), so the history shows who changed what, and when.
 
@@ -47,8 +49,8 @@ Vercel gives you a link like `https://wubbtime.vercel.app`. Text it to the band.
 ## Change the band
 
 Edit [`public/band.config.js`](public/band.config.js): the names, how many days ahead people fill in
-(`daysAhead`, 14) and the shortest rehearsal worth scheduling (`minHours`, 2). Vercel redeploys by itself after you
-push.
+(`daysAhead`, 14), the shortest rehearsal worth scheduling (`minHours`, 2) and the time zone everything runs on
+(`timeZone`, `America/New_York`). Vercel redeploys by itself after you push.
 
 ## How it works
 
@@ -62,6 +64,9 @@ push.
 - A day counts when every member has answered for it and their free times overlap by at least `minHours`. Days
   someone answered for but didn't mark as free count as busy.
 - A time today counts only if it hasn't started yet.
+- "Today" and "now" come from the Eastern Time clock, not the phone's time zone. Saved times are plain clock times
+  ("18:00-22:00") on that clock, and *Add to calendar* pins the event to it, so a phone set to Pacific time shows a
+  7 PM rehearsal at 4 PM.
 - Answers that are all in the past count as not answered, so after a couple of weeks the app asks everyone again.
 - If two people save at the same moment, the second save is retried on top of the first, so nobody's answers are
   lost.

@@ -9,4 +9,7 @@ export default {
 
   // A day only counts when everyone is free together for at least this long.
   minHours: 2,
+
+  // Every date and time is on this clock, whatever time zone someone's phone is set to.
+  timeZone: 'America/New_York', // Eastern Time
 };

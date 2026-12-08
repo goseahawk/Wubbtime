@@ -1,8 +1,9 @@
 // Finds when the whole band is free. Pure functions with no page code, so the
 // browser and the tests run exactly the same logic.
 //
-// Dates are 'YYYY-MM-DD' strings in the band's local time. A time of day is a
-// number of minutes after midnight (0–1440). In the saved data a free time is
+// Dates are 'YYYY-MM-DD' strings on the band's clock (band.timeZone, Eastern
+// Time), whatever time zone a phone is set to. A time of day is a number of
+// minutes after midnight (0–1440). In the saved data a free time is
 // written 'HH:MM-HH:MM', for example '18:00-22:00'.
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -31,6 +32,37 @@ export function daysBetween(from, to) {
 /** The `count` dates starting with `first`. */
 export function datesFrom(first, count) {
   return Array.from({ length: count }, (_, i) => addDays(first, i));
+}
+
+const clocks = new Map();
+function clockFormat(timeZone) {
+  if (!clocks.has(timeZone)) {
+    const options = { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' };
+    clocks.set(timeZone, new Intl.DateTimeFormat('en-US', options));
+  }
+  return clocks.get(timeZone);
+}
+
+/** What clocks in `timeZone` show at `instant`: the date ('YYYY-MM-DD') and the minutes after midnight. */
+export function clockIn(timeZone, instant = new Date()) {
+  const part = {};
+  for (const { type, value } of clockFormat(timeZone).formatToParts(instant)) part[type] = value;
+  return { date: `${part.year}-${part.month}-${part.day}`, minutes: (Number(part.hour) % 24) * 60 + Number(part.minute) };
+}
+
+/** The moment when clocks in `timeZone` show `minutes` after midnight on `date`. */
+export function instantIn(timeZone, date, minutes) {
+  const [y, m, d] = date.split('-').map(Number);
+  const wanted = Date.UTC(y, m - 1, d, 0, minutes);
+  // Start as if the zone were UTC, then shift by however far off its clocks are (twice, in case that
+  // crosses a daylight-saving change).
+  let guess = wanted;
+  for (let i = 0; i < 2; i++) {
+    const shown = clockIn(timeZone, new Date(guess));
+    const [sy, sm, sd] = shown.date.split('-').map(Number);
+    guess += wanted - Date.UTC(sy, sm - 1, sd, 0, shown.minutes);
+  }
+  return new Date(guess);
 }
 
 export function toMinutes(hhmm) {
@@ -107,8 +139,7 @@ const MAX_DAYS_CHECKED = 92;
  */
 export function findRehearsal(data, band, now = new Date()) {
   const minLength = Math.round(band.minHours * 60);
-  const today = isoDate(now);
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const { date: today, minutes: nowMinutes } = clockIn(band.timeZone, now);
   const saved = (data && data.members) || {};
 
   const people = band.members.map((name) => {
