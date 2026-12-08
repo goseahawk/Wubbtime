@@ -64,6 +64,7 @@ const icon = (name) => {
   const paths = {
     check: 'M5 12.5l4.2 4.2L19 7',
     calendar: 'M7 3v3M17 3v3M4 9h16M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
+    clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -238,18 +239,36 @@ function nextRehearsal(result) {
   }
 
   if (result.state === 'waiting') {
+    const { soFar } = result;
+    const best = soFar && soFar.matches[0];
+    if (best) {
+      // Not everyone has answered, but this works for everyone who has.
+      return h(
+        'section',
+        { class: 'card next tentative' },
+        h('p', { class: 'card-label' }, 'Next rehearsal', h('span', { class: 'pill' }, 'Not final')),
+        h('p', { class: 'card-date' }, bigDate(best.date)),
+        h('p', { class: 'card-time' }, span(best.start, best.end), h('span', { class: 'when' }, ` · ${relativeDay(best.date, result.today)}`)),
+        h('p', { class: 'card-text good' }, icon('check'), `Works for ${names(soFar.names)}`),
+        h('p', { class: 'card-text todo' }, icon('clock'), `Waiting on ${names(result.waitingOn)}`),
+        alsoWorks(soFar.matches.slice(1, 4), 'Also works so far'),
+      );
+    }
     return h(
       'section',
       { class: 'card next waiting' },
       label,
       h('p', { class: 'card-title' }, `Waiting on ${names(result.waitingOn)}`),
-      h('p', { class: 'card-text' }, 'Once everyone has picked their times, the date shows up here.'),
+      h(
+        'p',
+        { class: 'card-text' },
+        soFar ? `So far, no day works for ${names(soFar.names)}.` : 'Once everyone has picked their times, the date shows up here.',
+      ),
     );
   }
 
   if (result.state === 'scheduled') {
     const { next } = result;
-    const others = result.matches.slice(1, 4);
     return h(
       'section',
       { class: 'card next scheduled' },
@@ -258,13 +277,7 @@ function nextRehearsal(result) {
       h('p', { class: 'card-time' }, span(next.start, next.end), h('span', { class: 'when' }, ` · ${relativeDay(next.date, result.today)}`)),
       h('p', { class: 'card-text' }, icon('check'), "Everyone's free then"),
       h('button', { class: 'button on-color', type: 'button', onclick: () => addToCalendar(next) }, icon('calendar'), 'Add to calendar'),
-      others.length > 0 &&
-        h(
-          'div',
-          { class: 'more' },
-          h('p', { class: 'more-title' }, 'Also works'),
-          h('ul', {}, others.map((m) => h('li', {}, `${shortDay(m.date)} · ${span(m.start, m.end)}`))),
-        ),
+      alsoWorks(result.matches.slice(1, 4), 'Also works'),
     );
   }
 
@@ -303,6 +316,17 @@ function nextRehearsal(result) {
           ),
         ),
       ),
+  );
+}
+
+/** Other days that work, listed under the next rehearsal. */
+function alsoWorks(matches, title) {
+  if (!matches.length) return null;
+  return h(
+    'div',
+    { class: 'more' },
+    h('p', { class: 'more-title' }, title),
+    h('ul', {}, matches.map((m) => h('li', {}, `${shortDay(m.date)} · ${span(m.start, m.end)}`))),
   );
 }
 

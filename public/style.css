@@ -18,6 +18,8 @@
   --good-bg: #ebfbee;
   --switch-on: #2f9e44;
   --todo: #b35c00;
+  --todo-bg: #fff1e0;
+  --todo-text: #9a4d00;
   --bad: #c92a2a;
   --hero: linear-gradient(135deg, #d9480f 0%, #c2255c 100%);
   --radius: 18px;
@@ -39,6 +41,8 @@
     --good-bg: #14261a;
     --switch-on: #37b24d;
     --todo: #ffb454;
+    --todo-bg: #3a2a12;
+    --todo-text: #ffb454;
     --bad: #ff6b6b;
     --hero: linear-gradient(135deg, #c2410c 0%, #a61e4d 100%);
     --shadow: none;
@@ -184,10 +188,14 @@ a {
 
 .card-text {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   margin: 6px 0 0;
   color: var(--muted);
+}
+
+.card-text .icon {
+  margin-top: 0.15em;
 }
 
 .loading .card-title {
@@ -246,6 +254,35 @@ a {
 
 .next.problem .card-title {
   color: var(--bad);
+}
+
+/* Best date so far, while some people still haven't answered. */
+.pill {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--todo-bg);
+  color: var(--todo-text);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  vertical-align: 1px;
+}
+
+.tentative .card-time {
+  margin-bottom: 8px;
+}
+
+.card-text.good {
+  color: var(--text);
+}
+
+.card-text.good .icon {
+  color: var(--good);
+}
+
+.card-text.todo .icon {
+  color: var(--todo);
 }
 
 .more {

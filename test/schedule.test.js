@@ -59,7 +59,44 @@ test('nobody has answered: waiting on everyone', () => {
   const r = findRehearsal({ members: {} }, band, NOW);
   assert.equal(r.state, 'waiting');
   assert.deepEqual(r.waitingOn, band.members);
+  assert.equal(r.soFar, null);
   assert.equal(findRehearsal(null, band, NOW).state, 'waiting');
+});
+
+test('while waiting, finds the best days so far for everyone who has answered', () => {
+  const r = findRehearsal(
+    answers({
+      Kirk: { '2026-12-10': '18:00-22:00', '2026-12-12': '12:00-20:00' },
+      Matt: { '2026-12-10': '19:00-24:00', '2026-12-12': '10:00-18:00' },
+      Zack: { '2026-12-10': '18:30-22:00', '2026-12-12': '13:00-17:00', '2026-12-14': '18:00-22:00' },
+    }),
+    band,
+    NOW,
+  );
+  assert.equal(r.state, 'waiting');
+  assert.deepEqual(r.waitingOn, ['Tony', 'Zach']);
+  assert.equal(r.next, null, 'not final until everyone answers');
+  assert.deepEqual(r.soFar.names, ['Kirk', 'Matt', 'Zack']);
+  assert.deepEqual(r.soFar.matches, [
+    { date: '2026-12-10', start: 19 * 60, end: 22 * 60 },
+    { date: '2026-12-12', start: 13 * 60, end: 17 * 60 },
+  ]);
+});
+
+test('while waiting, says when nothing works yet for those who answered', () => {
+  const r = findRehearsal(answers({ Kirk: { '2026-12-10': '18:00-22:00' }, Matt: { '2026-12-11': '18:00-22:00' } }), band, NOW);
+  assert.equal(r.state, 'waiting');
+  assert.deepEqual(r.soFar.names, ['Kirk', 'Matt']);
+  assert.deepEqual(r.soFar.matches, []);
+});
+
+test('while waiting, out-of-date answers are left out of the days so far', () => {
+  const data = answers({ Kirk: { '2026-12-10': '18:00-22:00' } });
+  data.members.Tony = { updated: '2026-11-20T12:00:00Z', answeredFrom: '2026-11-20', answeredTo: '2026-12-03', free: {} };
+  const r = findRehearsal(data, band, NOW);
+  assert.deepEqual(r.waitingOn, ['Matt', 'Tony', 'Zach', 'Zack']);
+  assert.deepEqual(r.soFar.names, ['Kirk']);
+  assert.deepEqual(r.soFar.matches, [{ date: '2026-12-10', start: 18 * 60, end: 22 * 60 }]);
 });
 
 test('answers that are all in the past count as not answered', () => {

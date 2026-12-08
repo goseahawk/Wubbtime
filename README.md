@@ -7,7 +7,9 @@ A small web app that finds the next rehearsal time that works for the whole band
 3. Once all five of you have answered, the first time everyone is free together for at least 2 hours shows
    at the top as the **next rehearsal**, with an **Add to calendar** button.
 
-If nothing lines up, it shows the closest options instead (for example "Everyone but Zach"), so you can sort it out.
+Until then, the top shows the best date so far, marked **Not final**: the first time that works for everyone who
+has answered, and who it's still waiting on. If nothing lines up once everyone has answered, it shows the closest
+options instead (for example "Everyone but Zach"), so you can sort it out.
 
 Everyone's answers are saved in [`data/availability.json`](data/availability.json) in this repo. Every save is a
 commit ("Kirk updated their times (free 3 of 14 days)"), so the history shows who changed what, and when.

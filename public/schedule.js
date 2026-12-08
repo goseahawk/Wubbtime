@@ -100,7 +100,8 @@ const MAX_DAYS_CHECKED = 92;
  * Each member's saved entry says which dates they answered for (answeredFrom to
  * answeredTo) and when they are free on them; a date they answered for but did
  * not mark free means busy. Returns one of three states:
- *   'waiting'   someone hasn't picked times yet, or theirs are all in the past
+ *   'waiting'   someone hasn't picked times yet, or theirs are all in the past;
+ *               `soFar` has the days that work for everyone who has answered
  *   'scheduled' `next` is the first time everyone is free for band.minHours
  *   'nomatch'   everyone answered but no time works; `nearMisses` has the closest
  */
@@ -132,25 +133,41 @@ export function findRehearsal(data, band, now = new Date()) {
     next: null,
     nearMisses: [],
     needMoreDates: [],
+    soFar: null,
   };
-  if (result.waitingOn.length || !people.length) return { ...result, state: 'waiting' };
-
-  // Only dates that everyone has answered for can be checked.
-  const lastCommon = people.reduce((min, p) => (p.answeredTo < min ? p.answeredTo : min), people[0].answeredTo);
-  const dates = [];
-  for (let date = today; date <= lastCommon && dates.length < MAX_DAYS_CHECKED; date = addDays(date, 1)) {
-    if (people.every((p) => p.answeredFrom <= date)) dates.push(date);
-  }
-  result.checkedThrough = lastCommon;
 
   // A time today only counts if it hasn't started yet.
   const upcoming = (date, slot) => date > today || slot.start > nowMinutes;
 
-  for (const date of dates) {
-    const slot = overlap(people, date);
-    if (slot && slot.end - slot.start >= minLength && upcoming(date, slot)) result.matches.push({ date, ...slot });
+  // The dates everyone in `group` has answered for, and the times they're all free long enough.
+  const search = (group) => {
+    const lastCommon = group.reduce((min, p) => (p.answeredTo < min ? p.answeredTo : min), group[0].answeredTo);
+    const dates = [];
+    for (let date = today; date <= lastCommon && dates.length < MAX_DAYS_CHECKED; date = addDays(date, 1)) {
+      if (group.every((p) => p.answeredFrom <= date)) dates.push(date);
+    }
+    const matches = [];
+    for (const date of dates) {
+      const slot = overlap(group, date);
+      if (slot && slot.end - slot.start >= minLength && upcoming(date, slot)) matches.push({ date, ...slot });
+    }
+    return { lastCommon, dates, matches };
+  };
+
+  if (result.waitingOn.length || !people.length) {
+    // Not final, but show what works for the people who have answered.
+    const answered = people.filter((p) => p.status === 'ok');
+    if (answered.length) {
+      const { lastCommon, matches } = search(answered);
+      result.soFar = { names: answered.map((p) => p.name), checkedThrough: lastCommon, matches };
+    }
+    return { ...result, state: 'waiting' };
   }
-  if (result.matches.length) return { ...result, next: result.matches[0], state: 'scheduled' };
+
+  const { lastCommon, dates, matches } = search(people);
+  result.checkedThrough = lastCommon;
+  result.matches = matches;
+  if (matches.length) return { ...result, next: matches[0], state: 'scheduled' };
 
   // Nothing works for everyone. For each date, find the closest thing: everyone
   // together but for less time, or else the biggest group (all but one or two).
