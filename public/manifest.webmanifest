@@ -1,6 +1,6 @@
 {
-  "name": "Band Rehearsal",
-  "short_name": "Rehearsal",
+  "name": "wubbtime",
+  "short_name": "wubbtime",
   "description": "Pick when you're free and see the next band rehearsal.",
   "start_url": "./",
   "scope": "./",

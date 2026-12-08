@@ -1,7 +1,7 @@
 // Band settings. Edit this file to change the names or how far ahead people plan.
 // The page and the server both read it, so this is the only place to change.
 export default {
-  title: 'Band Rehearsal',
+  title: 'wubbtime',
   members: ['Kirk', 'Matt', 'Tony', 'Zach', 'Zack'],
 
   // How many days ahead (starting today) everyone fills in.

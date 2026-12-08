@@ -580,6 +580,11 @@ function toast(message, kind = 'ok') {
   }, kind === 'error' ? 7000 : 3500);
 }
 
+/** Text in a calendar file needs its commas, semicolons and backslashes escaped. */
+function icsText(text) {
+  return text.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
+}
+
 /** Downloads a calendar event (.ics) for the rehearsal, in the phone's own time zone. */
 function addToCalendar({ date, start, end }) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -598,7 +603,7 @@ function addToCalendar({ date, start, end }) {
     `DTSTAMP:${now}`,
     `DTSTART:${stamp(date, start)}`,
     `DTEND:${stamp(date, end)}`,
-    `SUMMARY:${band.title}`,
+    `SUMMARY:${icsText(/rehearsal/i.test(band.title) ? band.title : `${band.title} rehearsal`)}`,
     'END:VEVENT',
     'END:VCALENDAR',
     '',
