@@ -22,20 +22,20 @@ repo; bandmates never see it, and only need the link.
 1. Open <https://github.com/settings/personal-access-tokens/new>.
 2. **Token name:** `wubbtime`. **Expiration:** the longest you're comfortable with (when it runs out, saving
    stops until you make a new one: see [Troubleshooting](#troubleshooting)).
-3. **Repository access:** *Only select repositories*, then pick `wubbtime`.
+3. **Repository access:** *Only select repositories*, then pick `Wubbtime`.
 4. **Permissions:** add **Contents** and set it to **Read and write**.
 5. Click **Generate token** and copy it (it starts with `github_pat_`).
 
 ### 2. Put the app on Vercel
 
 1. Open <https://vercel.com/new> and continue with GitHub.
-2. Import `wubbtime`. If it isn't listed, choose *Adjust GitHub App Permissions* and allow it.
+2. Import `Wubbtime`. If it isn't listed, choose *Adjust GitHub App Permissions* and allow it.
 3. Open **Environment Variables** and add two:
 
    | Key | Value |
    | --- | --- |
    | `GITHUB_TOKEN` | the key you copied |
-   | `GITHUB_REPO` | your GitHub name and the repo, like `goseahawk/wubbtime` |
+   | `GITHUB_REPO` | your GitHub name and the repo, like `goseahawk/Wubbtime` |
 
 4. Click **Deploy**.
 
@@ -78,7 +78,7 @@ npm test
 ```
 
 To try it against the real repo instead:
-`GITHUB_TOKEN=github_pat_... GITHUB_REPO=goseahawk/wubbtime npm run dev`.
+`GITHUB_TOKEN=github_pat_... GITHUB_REPO=goseahawk/Wubbtime npm run dev`.
 
 ## Troubleshooting
 
@@ -89,5 +89,5 @@ The app shows these messages at the top of the page:
   newest one, *⋯ → Redeploy*).
 - **"The GITHUB_TOKEN can't read …"**: the key doesn't include this repo, or lacks *Contents: Read and write*.
 - **"Saving isn't set up yet"**: `GITHUB_TOKEN` isn't set in Vercel. Add it and redeploy.
-- **"Set a GITHUB_REPO environment variable"**: add `GITHUB_REPO` (like `goseahawk/wubbtime`) in Vercel and
+- **"Set a GITHUB_REPO environment variable"**: add `GITHUB_REPO` (like `goseahawk/Wubbtime`) in Vercel and
   redeploy.
