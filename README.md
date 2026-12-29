@@ -4,7 +4,7 @@ A small web app that finds the next rehearsal time that works for the whole band
 
 1. Open the link and tap your name.
 2. Tap the days you're free in the next two weeks, and set your times for each.
-3. Once all five of you have answered, the first time everyone is free together for at least 2 hours shows
+3. Once all five of you have answered, the first time everyone is free together for at least an hour and a half shows
    at the top as the **next rehearsal**, with an **Add to calendar** button.
 
 Until then, the top shows the best date so far, marked **Not final**: the first time that works for everyone who
@@ -49,7 +49,7 @@ Vercel gives you a link like `https://wubbtime.vercel.app`. Text it to the band.
 ## Change the band
 
 Edit [`public/band.config.js`](public/band.config.js): the names, how many days ahead people fill in
-(`daysAhead`, 14), the shortest rehearsal worth scheduling (`minHours`, 2) and the time zone everything runs on
+(`daysAhead`, 14), the shortest rehearsal worth scheduling (`minHours`, 1.5 hours) and the time zone everything runs on
 (`timeZone`, `America/New_York`). Vercel redeploys by itself after you push.
 
 ## How it works
